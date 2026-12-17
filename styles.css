@@ -1,0 +1,134 @@
+/*
+ * X Newspaper Feed — injected at document_start.
+ *
+ * Every rule is scoped under :root:not([data-xnf-enabled="off"]) so it applies
+ * from the first paint and switches off instantly when the extension is paused.
+ * Hiding only ever targets elements content.js has marked with data-xnf-*
+ * attributes (feed routes only) or the trending modules of the right sidebar,
+ * so search, messages, and post threads are never affected.
+ */
+
+/* ---- Following lock ---- */
+
+:root:not([data-xnf-enabled="off"]) [data-xnf-for-you="true"] {
+  display: none !important;
+}
+
+:root:not([data-xnf-enabled="off"])[data-xnf-switching="true"] [data-testid="primaryColumn"] section[role="region"] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* ---- Post cap ---- */
+
+:root:not([data-xnf-enabled="off"]) [data-xnf-blocked="true"] {
+  display: none !important;
+}
+
+/* X rewrites the list's inline min-height while it renders; keep the clamp in charge. */
+:root:not([data-xnf-enabled="off"]) [data-xnf-clamped="true"] {
+  min-height: 0px !important;
+  overflow: hidden !important;
+}
+
+/* ---- Trending sidebar (Search stays usable) ---- */
+
+:root:not([data-xnf-enabled="off"]):not([data-xnf-hide-trending="off"]) [data-testid="sidebarColumn"] [aria-label="Timeline: Trending now"],
+:root:not([data-xnf-enabled="off"]):not([data-xnf-hide-trending="off"]) [data-testid="sidebarColumn"] [data-testid="trend"],
+:root:not([data-xnf-enabled="off"]):not([data-xnf-hide-trending="off"]) [data-testid="sidebarColumn"] aside[aria-label="Who to follow"],
+:root:not([data-xnf-enabled="off"]):not([data-xnf-hide-trending="off"]) [data-testid="sidebarColumn"] aside[aria-label="Subscribe to Premium"] {
+  display: none !important;
+}
+
+/* The bordered cards around those modules; never a container that holds the search box. */
+:root:not([data-xnf-enabled="off"]):not([data-xnf-hide-trending="off"]) [data-testid="sidebarColumn"] div:has(> section [aria-label="Timeline: Trending now"]):not(:has([role="search"])):not(:has([data-testid="SearchBox_Search_Input"])),
+:root:not([data-xnf-enabled="off"]):not([data-xnf-hide-trending="off"]) [data-testid="sidebarColumn"] div:has(> aside[aria-label="Who to follow"]):not(:has([role="search"])):not(:has([data-testid="SearchBox_Search_Input"])),
+:root:not([data-xnf-enabled="off"]):not([data-xnf-hide-trending="off"]) [data-testid="sidebarColumn"] div:has(> aside[aria-label="Subscribe to Premium"]):not(:has([role="search"])):not(:has([data-testid="SearchBox_Search_Input"])) {
+  display: none !important;
+}
+
+/* ---- End of today's feed ---- */
+
+:root:not([data-xnf-enabled="off"]) #xnf-end-card {
+  --xnf-rule: rgba(127, 127, 127, 0.45);
+  --xnf-surface: rgba(127, 127, 127, 0.06);
+
+  box-sizing: border-box;
+  margin: 12px 16px 48px;
+  padding: 28px 24px 22px;
+  border-top: 3px double var(--xnf-rule);
+  border-bottom: 1px solid var(--xnf-rule);
+  background: var(--xnf-surface);
+  color: inherit;
+  text-align: center;
+  font-family: inherit;
+}
+
+:root:not([data-xnf-enabled="off"])[style*="color-scheme: dark"] #xnf-end-card,
+:root:not([data-xnf-enabled="off"]) body[style*="rgb(0, 0, 0)"] #xnf-end-card,
+:root:not([data-xnf-enabled="off"]) body[style*="rgb(21, 32, 43)"] #xnf-end-card {
+  color: rgb(231, 233, 234);
+}
+
+:root:not([data-xnf-enabled="off"]) body[style*="rgb(255, 255, 255)"] #xnf-end-card {
+  color: rgb(15, 20, 25);
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-end-card .xnf-end-card__kicker {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-end-card .xnf-end-card__title {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", Times, serif;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: inherit;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-end-card .xnf-end-card__count {
+  margin: 10px auto 18px;
+  max-width: 32ch;
+  font-family: Georgia, "Times New Roman", Times, serif;
+  font-size: 15px;
+  font-style: italic;
+  line-height: 1.45;
+  opacity: 0.8;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-end-card .xnf-end-card__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--xnf-rule);
+  font-size: 13px;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-end-card .xnf-end-card__link {
+  color: inherit;
+  text-decoration: none;
+  opacity: 0.65;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-end-card .xnf-end-card__link + .xnf-end-card__link::before {
+  content: "\00B7";
+  display: inline-block;
+  margin: 0 10px;
+  opacity: 0.6;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-end-card .xnf-end-card__link:hover,
+:root:not([data-xnf-enabled="off"]) #xnf-end-card .xnf-end-card__link:focus-visible {
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

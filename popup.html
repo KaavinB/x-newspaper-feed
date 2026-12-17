@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
+    <title>X Newspaper Feed</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <header class="masthead">
+        <div class="brand">
+          <img class="brand-icon" src="icons/icon48.png" alt="" width="28" height="28" />
+          <div class="brand-text">
+            <h1 class="brand-title">X Newspaper Feed</h1>
+            <p class="brand-tagline">A finite feed, once a day.</p>
+          </div>
+        </div>
+        <span id="status-badge" class="status-badge" data-state="active" role="status">Active</span>
+      </header>
+
+      <label class="setting setting--master" for="toggle-enabled">
+        <span class="setting-text">
+          <span id="toggle-enabled-label" class="setting-title">Enable Newspaper Feed</span>
+          <span id="toggle-enabled-desc" class="setting-subtitle">Lock X to a fixed edition of posts</span>
+        </span>
+        <input
+          id="toggle-enabled"
+          class="switch"
+          type="checkbox"
+          role="switch"
+          aria-labelledby="toggle-enabled-label"
+          aria-describedby="toggle-enabled-desc"
+          checked
+          disabled
+        />
+      </label>
+
+      <fieldset id="feed-controls" class="controls" disabled>
+        <legend class="visually-hidden">Feed settings</legend>
+
+        <section class="group" aria-labelledby="source-heading">
+          <h2 id="source-heading" class="group-title">Feed source</h2>
+          <div class="segmented" role="radiogroup" aria-labelledby="source-heading">
+            <label class="segment">
+              <input id="mode-following" type="radio" name="feed-mode" value="following" checked />
+              <span>Following</span>
+            </label>
+            <label class="segment">
+              <input id="mode-list" type="radio" name="feed-mode" value="list" />
+              <span>Specific List</span>
+            </label>
+          </div>
+
+          <div id="list-field" class="list-field" hidden>
+            <label class="field-label" for="list-input">X List URL or ID</label>
+            <input
+              id="list-input"
+              class="text-input"
+              type="text"
+              inputmode="url"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="https://x.com/i/lists/..."
+              aria-describedby="list-feedback"
+            />
+            <p id="list-feedback" class="field-feedback" data-state="hint" aria-live="polite">
+              Paste a List link to read it instead of Following.
+            </p>
+          </div>
+        </section>
+
+        <section class="group" aria-labelledby="limit-heading">
+          <h2 id="limit-heading" class="group-title">Posts per edition</h2>
+          <div class="limit-row">
+            <div class="presets" role="group" aria-labelledby="limit-heading">
+              <button id="preset-10" class="preset" type="button" data-limit="10" aria-pressed="false">10</button>
+              <button id="preset-15" class="preset" type="button" data-limit="15" aria-pressed="true">15</button>
+              <button id="preset-20" class="preset" type="button" data-limit="20" aria-pressed="false">20</button>
+            </div>
+            <input
+              id="limit-input"
+              class="number-input"
+              type="number"
+              min="1"
+              max="100"
+              step="1"
+              value="15"
+              aria-label="Posts per edition (1 to 100)"
+            />
+          </div>
+        </section>
+
+        <label class="setting" for="toggle-trending">
+          <span class="setting-text">
+            <span id="toggle-trending-label" class="setting-title">Hide trending sidebar</span>
+            <span id="toggle-trending-desc" class="setting-subtitle">Trends &amp; Who to follow; Search stays</span>
+          </span>
+          <input
+            id="toggle-trending"
+            class="switch"
+            type="checkbox"
+            role="switch"
+            aria-labelledby="toggle-trending-label"
+            aria-describedby="toggle-trending-desc"
+            checked
+          />
+        </label>
+      </fieldset>
+
+      <p class="note">Changes apply instantly to every open X tab.</p>
+    </main>
+
+    <script src="state.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>
