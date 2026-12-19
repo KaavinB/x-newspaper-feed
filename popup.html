@@ -13,7 +13,7 @@
           <img class="brand-icon" src="icons/icon48.png" alt="" width="28" height="28" />
           <div class="brand-text">
             <h1 class="brand-title">X Newspaper Feed</h1>
-            <p class="brand-tagline">A finite feed, once a day.</p>
+            <p class="brand-tagline">One edition per window.</p>
           </div>
         </div>
         <span id="status-badge" class="status-badge" data-state="active" role="status">Active</span>
@@ -74,8 +74,8 @@
           <h2 id="limit-heading" class="group-title">Posts per edition</h2>
           <div class="limit-row">
             <div class="presets" role="group" aria-labelledby="limit-heading">
-              <button id="preset-10" class="preset" type="button" data-limit="10" aria-pressed="false">10</button>
-              <button id="preset-15" class="preset" type="button" data-limit="15" aria-pressed="true">15</button>
+              <button id="preset-10" class="preset" type="button" data-limit="10" aria-pressed="true">10</button>
+              <button id="preset-15" class="preset" type="button" data-limit="15" aria-pressed="false">15</button>
               <button id="preset-20" class="preset" type="button" data-limit="20" aria-pressed="false">20</button>
             </div>
             <input
@@ -85,10 +85,34 @@
               min="1"
               max="100"
               step="1"
-              value="15"
+              value="10"
               aria-label="Posts per edition (1 to 100)"
             />
           </div>
+        </section>
+
+        <section class="group" aria-labelledby="window-heading">
+          <h2 id="window-heading" class="group-title">Edition window (hours)</h2>
+          <div class="limit-row">
+            <div class="presets" role="group" aria-labelledby="window-heading">
+              <button id="window-preset-1" class="preset" type="button" data-window="1" aria-pressed="false">1h</button>
+              <button id="window-preset-3" class="preset" type="button" data-window="3" aria-pressed="false">3h</button>
+              <button id="window-preset-5" class="preset" type="button" data-window="5" aria-pressed="true">5h</button>
+              <button id="window-preset-12" class="preset" type="button" data-window="12" aria-pressed="false">12h</button>
+            </div>
+            <input
+              id="window-input"
+              class="number-input"
+              type="number"
+              min="0"
+              max="24"
+              step="1"
+              value="5"
+              aria-label="Edition window in hours (0 to 24)"
+              aria-describedby="window-status"
+            />
+          </div>
+          <p id="window-status" class="field-feedback" data-state="hint" aria-live="polite">Same posts stay locked for 5h across reloads.</p>
         </section>
 
         <label class="setting" for="toggle-trending">
@@ -112,6 +136,7 @@
     </main>
 
     <script src="state.js"></script>
+    <script src="edition.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

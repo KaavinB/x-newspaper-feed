@@ -12,10 +12,10 @@
   --knob: #ffffff;
   --focus: rgba(29, 155, 240, 0.55);
   --active-bg: rgba(22, 163, 74, 0.12);
-  --active-text: #15803d;
+  --active-text: #146c35;
   --paused-bg: rgba(20, 20, 20, 0.07);
   --paused-text: #5f5d58;
-  --ok: #15803d;
+  --ok: #146c35;
   --error: #b42318;
 
   color-scheme: light dark;
@@ -295,7 +295,7 @@ body {
   color: var(--error);
 }
 
-/* ---- Post limit ---- */
+/* ---- Edition size & window ---- */
 
 .limit-row {
   display: flex;
@@ -303,8 +303,13 @@ body {
   gap: 8px;
 }
 
+.limit-row + .field-feedback {
+  margin-top: 8px;
+}
+
 .presets {
   display: flex;
+  flex: none;
   gap: 6px;
 }
 
@@ -317,6 +322,7 @@ body {
   color: var(--text);
   font: inherit;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }

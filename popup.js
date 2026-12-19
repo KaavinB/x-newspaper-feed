@@ -6,7 +6,11 @@
     (typeof require === "function" ? require("./state.js") : undefined);
 
   const PRESET_LIMITS = Object.freeze([10, 15, 20]);
+  const PRESET_WINDOW_HOURS = Object.freeze([1, 3, 5, 12]);
   const WHOLE_NUMBER = /^\d+$/;
+
+  /* How often the saved-edition countdown refreshes while the popup stays open. */
+  const EDITION_REFRESH_MS = 15000;
 
   const LIST_MESSAGES = Object.freeze({
     hint: "Paste a List link to read it instead of Following.",
@@ -15,8 +19,19 @@
     ok: (listId) => `Reading List ${listId}.`,
   });
 
+  const WINDOW_MESSAGES = Object.freeze({
+    off: "Window off — reloading fetches fresh posts.",
+    idle: (hours) => `Same posts stay locked for ${hours}h across reloads.`,
+    locked: ({ shown, limit, remaining, clock }) =>
+      `Locked (${shown}/${limit} posts) · next in ${remaining} (at ${clock})`,
+    filling: ({ shown, limit, remaining, clock }) =>
+      `Filling (${shown}/${limit} posts) · window ends in ${remaining} (at ${clock})`,
+  });
+
   function initPopup({ doc, chromeApi }) {
+    const Edition = globalThis.XNewspaperEdition;
     const storageArea = chromeApi.storage.sync;
+    const editionArea = chromeApi.storage.local;
     const byId = (id) => doc.getElementById(id);
     const el = {
       enabled: byId("toggle-enabled"),
@@ -27,12 +42,31 @@
       listField: byId("list-field"),
       listInput: byId("list-input"),
       listFeedback: byId("list-feedback"),
-      limitInput: byId("limit-input"),
+      windowStatus: byId("window-status"),
       trending: byId("toggle-trending"),
-      presets: PRESET_LIMITS.map((limit) => ({ limit, button: byId(`preset-${limit}`) })),
     };
 
+    const numberSettings = [
+      {
+        key: "tweetLimit",
+        input: byId("limit-input"),
+        presets: PRESET_LIMITS.map((value) => ({ value, button: byId(`preset-${value}`) })),
+        min: State.MIN_TWEET_LIMIT,
+        max: State.MAX_TWEET_LIMIT,
+        clamp: State.clampTweetLimit,
+      },
+      {
+        key: "editionWindowHours",
+        input: byId("window-input"),
+        presets: PRESET_WINDOW_HOURS.map((value) => ({ value, button: byId(`window-preset-${value}`) })),
+        min: State.MIN_WINDOW_HOURS,
+        max: State.MAX_WINDOW_HOURS,
+        clamp: State.clampWindowHours,
+      },
+    ];
+
     let current = State.normalizeSettings(null);
+    let editions = {};
 
     function render() {
       el.enabled.checked = current.enabled;
@@ -45,11 +79,55 @@
       el.modeList.checked = current.feedMode === "list";
       el.listField.hidden = current.feedMode !== "list";
 
-      for (const { limit, button } of el.presets) {
-        button.setAttribute("aria-pressed", String(limit === current.tweetLimit));
+      for (const { key, input, presets } of numberSettings) {
+        for (const { value, button } of presets) {
+          button.setAttribute("aria-pressed", String(value === current[key]));
+        }
+        input.value = String(current[key]);
       }
-      el.limitInput.value = String(current.tweetLimit);
       el.trending.checked = current.hideTrending;
+      renderWindowStatus();
+    }
+
+    function showWindowStatus(state, message) {
+      el.windowStatus.dataset.state = state;
+      // Unchanged text is left alone so the live region is not re-announced on every refresh.
+      if (el.windowStatus.textContent !== message) el.windowStatus.textContent = message;
+    }
+
+    function renderWindowStatus() {
+      const hours = current.editionWindowHours;
+      if (hours === 0) return showWindowStatus("hint", WINDOW_MESSAGES.off);
+
+      const feedKey = current.feedMode === "list" && current.listId ? `list:${current.listId}` : "home";
+      const edition = editions[feedKey];
+      const nowMs = Date.now();
+      if (!edition || !Edition.isEditionActive(edition, hours, nowMs)) {
+        return showWindowStatus("hint", WINDOW_MESSAGES.idle(hours));
+      }
+
+      const limit = current.tweetLimit;
+      const expiresAt = Edition.getEditionExpiresAt(edition, hours);
+      const progress = {
+        shown: Math.min(edition.posts.length, limit),
+        limit,
+        remaining: Edition.formatTimeRemaining(expiresAt - nowMs),
+        clock: Edition.formatUnlockClock(expiresAt),
+      };
+      if (Edition.isEditionSealed(edition, limit, hours, nowMs)) {
+        return showWindowStatus("ok", WINDOW_MESSAGES.locked(progress));
+      }
+      return showWindowStatus("hint", WINDOW_MESSAGES.filling(progress));
+    }
+
+    /* Resolves to no editions when edition.js or chrome.storage.local is unavailable. */
+    async function readEditions() {
+      return Edition && editionArea ? Edition.loadEditions(editionArea, Date.now()) : {};
+    }
+
+    async function refreshEditions() {
+      editions = await readEditions();
+      renderWindowStatus();
     }
 
     function showListFeedback(state, message) {
@@ -104,30 +182,29 @@
     }
 
     /* Saves while typing once the value is a whole number in range. */
-    function handleLimitInput() {
-      const raw = String(el.limitInput.value).trim();
+    function handleNumberInput({ key, input, min, max }) {
+      const raw = String(input.value).trim();
       if (!WHOLE_NUMBER.test(raw)) return Promise.resolve({ ok: false, invalid: true });
-      const limit = Number(raw);
-      if (limit < State.MIN_TWEET_LIMIT || limit > State.MAX_TWEET_LIMIT) {
-        return Promise.resolve({ ok: false, invalid: true });
-      }
-      if (limit === current.tweetLimit) return Promise.resolve({ ok: true });
-      return update({ tweetLimit: limit });
+      const value = Number(raw);
+      if (value < min || value > max) return Promise.resolve({ ok: false, invalid: true });
+      if (value === current[key]) return Promise.resolve({ ok: true });
+      return update({ [key]: value });
     }
 
     /* On commit, out-of-range numbers are clamped and blanks restore the saved value. */
-    function handleLimitChange() {
-      const raw = String(el.limitInput.value).trim();
-      const limit = raw === "" || !Number.isFinite(Number(raw)) ? current.tweetLimit : State.clampTweetLimit(raw);
-      if (limit === current.tweetLimit) {
+    function handleNumberChange({ key, input, clamp }) {
+      const raw = String(input.value).trim();
+      const value = raw === "" || !Number.isFinite(Number(raw)) ? current[key] : clamp(raw);
+      if (value === current[key]) {
         render();
         return Promise.resolve({ ok: true });
       }
-      return update({ tweetLimit: limit });
+      return update({ [key]: value });
     }
 
-    const ready = State.loadSettings(storageArea).then((stored) => {
+    const ready = Promise.all([State.loadSettings(storageArea), readEditions()]).then(([stored, saved]) => {
       current = stored;
+      editions = saved;
       el.listInput.value = current.listId;
       render();
       renderListFeedback();
@@ -136,12 +213,15 @@
       el.modeFollowing.addEventListener("change", handleModeChange);
       el.modeList.addEventListener("change", handleModeChange);
       el.listInput.addEventListener("input", handleListInput);
-      el.limitInput.addEventListener("input", handleLimitInput);
-      el.limitInput.addEventListener("change", handleLimitChange);
-      for (const { limit, button } of el.presets) {
-        button.addEventListener("click", () => update({ tweetLimit: limit }));
+      for (const setting of numberSettings) {
+        setting.input.addEventListener("input", () => handleNumberInput(setting));
+        setting.input.addEventListener("change", () => handleNumberChange(setting));
+        for (const { value, button } of setting.presets) {
+          button.addEventListener("click", () => update({ [setting.key]: value }));
+        }
       }
       el.trending.addEventListener("change", () => update({ hideTrending: el.trending.checked }));
+      if (doc.defaultView) doc.defaultView.setInterval(refreshEditions, EDITION_REFRESH_MS);
       return { ...current };
     });
 

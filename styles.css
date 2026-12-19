@@ -19,6 +19,12 @@
   pointer-events: none !important;
 }
 
+/* Until the saved settings and edition have loaded, so live posts never flash first. */
+:root:not([data-xnf-enabled="off"])[data-xnf-loading="true"] [data-testid="primaryColumn"] section[role="region"] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 /* ---- Post cap ---- */
 
 :root:not([data-xnf-enabled="off"]) [data-xnf-blocked="true"] {
@@ -29,6 +35,343 @@
 :root:not([data-xnf-enabled="off"]) [data-xnf-clamped="true"] {
   min-height: 0px !important;
   overflow: hidden !important;
+}
+
+/* ---- Saved edition ---- */
+
+/*
+ * X's live timeline, marked by feed.js while a saved edition is shown in its
+ * place. Collapsed rather than display: none, which would leave X's list
+ * measuring every post as 0px tall and fetching more to fill the screen.
+ */
+:root:not([data-xnf-enabled="off"]) [data-xnf-replay-hidden="true"] {
+  visibility: hidden !important;
+  height: 0 !important;
+  max-height: 0 !important;
+  min-height: 0 !important;
+  overflow: clip !important;
+  pointer-events: none !important;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view,
+:root:not([data-xnf-enabled="off"]) body[style*="rgb(255, 255, 255)"] #xnf-edition-view {
+  --xnf-text: rgb(15, 20, 25);
+  --xnf-muted: rgb(83, 100, 113);
+  --xnf-divider: rgb(226, 232, 236);
+  --xnf-hover: rgba(15, 20, 25, 0.03);
+  --xnf-fill: rgba(15, 20, 25, 0.08);
+}
+
+:root:not([data-xnf-enabled="off"])[data-theme="dark"] #xnf-edition-view,
+:root:not([data-xnf-enabled="off"])[style*="color-scheme: dark"] #xnf-edition-view,
+:root:not([data-xnf-enabled="off"]) body[style*="rgb(0, 0, 0)"] #xnf-edition-view {
+  --xnf-text: rgb(231, 233, 234);
+  --xnf-muted: rgb(139, 145, 150);
+  --xnf-divider: rgb(47, 51, 54);
+  --xnf-hover: rgba(231, 233, 234, 0.04);
+  --xnf-fill: rgba(231, 233, 234, 0.12);
+}
+
+:root:not([data-xnf-enabled="off"]) body[style*="rgb(21, 32, 43)"] #xnf-edition-view {
+  --xnf-text: rgb(247, 249, 249);
+  --xnf-muted: rgb(148, 161, 174);
+  --xnf-divider: rgb(56, 68, 77);
+  --xnf-hover: rgba(247, 249, 249, 0.04);
+  --xnf-fill: rgba(247, 249, 249, 0.12);
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view {
+  box-sizing: border-box;
+  width: 100%;
+  color: var(--xnf-text);
+  font-family: TwitterChirp, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view a:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid rgb(29, 155, 240);
+  outline-offset: 2px;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-edition-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 16px;
+  padding: 14px 16px 12px;
+  border-bottom: 3px double var(--xnf-muted);
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-edition-banner__kicker {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", Times, serif;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-edition-banner__meta {
+  margin: 0;
+  color: var(--xnf-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post {
+  margin: 0;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--xnf-divider);
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post-list > .xnf-post:last-child,
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post-list > :last-child .xnf-post {
+  border-bottom: 0;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view[data-xnf-partial="true"] {
+  border-bottom: 1px solid var(--xnf-divider);
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post:hover {
+  background: var(--xnf-hover);
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__context {
+  margin: 0 0 8px;
+  color: var(--xnf-muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__avatar,
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__avatar-fallback {
+  box-sizing: border-box;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__avatar {
+  object-fit: cover;
+  background: var(--xnf-fill);
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__avatar-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--xnf-fill);
+  font-family: Georgia, "Times New Roman", Times, serif;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__byline {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__byline > a,
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__author-name,
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__author-handle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__author-name {
+  font-weight: 700;
+}
+
+/* A long handle gives way before the display name does. */
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__author-handle {
+  flex-shrink: 4;
+  color: var(--xnf-muted);
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__time {
+  flex: none;
+  margin-left: auto;
+  color: var(--xnf-muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__text {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__media {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 12px;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__media[data-count="1"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__media-img {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--xnf-divider);
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+/* A lone image keeps its own shape; tall ones are scaled down instead of cropped. */
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__media[data-count="1"] .xnf-post__media-img {
+  justify-self: start;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 480px;
+  aspect-ratio: auto;
+}
+
+/* Three images: a wide lead above the other two, so the grid has no empty cell. */
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__media[data-count="3"] .xnf-post__media-img:first-child {
+  grid-column: 1 / -1;
+  aspect-ratio: 2 / 1;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__video-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 6px 14px;
+  border: 1px solid var(--xnf-divider);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__video-badge:hover {
+  background: var(--xnf-fill);
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__video-badge:focus-visible {
+  border-radius: 999px;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--xnf-divider);
+  border-radius: 12px;
+}
+
+/* A card without a usable link is plain text, so it gets no hover state. */
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view a.xnf-post__card:hover {
+  background: var(--xnf-hover);
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__card:focus-visible {
+  border-radius: 12px;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__card-domain {
+  overflow: hidden;
+  color: var(--xnf-muted);
+  font-size: 13px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__card-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__quote {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--xnf-divider);
+  border-radius: 12px;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__quote-header {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__quote-text {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__footer {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__open {
+  color: var(--xnf-muted);
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__byline > a:hover,
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__time:hover,
+:root:not([data-xnf-enabled="off"]) #xnf-edition-view .xnf-post__open:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* ---- Trending sidebar (Search stays usable) ---- */
@@ -64,6 +407,7 @@
   font-family: inherit;
 }
 
+:root:not([data-xnf-enabled="off"])[data-theme="dark"] #xnf-end-card,
 :root:not([data-xnf-enabled="off"])[style*="color-scheme: dark"] #xnf-end-card,
 :root:not([data-xnf-enabled="off"]) body[style*="rgb(0, 0, 0)"] #xnf-end-card,
 :root:not([data-xnf-enabled="off"]) body[style*="rgb(21, 32, 43)"] #xnf-end-card {
@@ -101,6 +445,41 @@
   font-style: italic;
   line-height: 1.45;
   opacity: 0.8;
+}
+
+/* Countdown to the next edition. */
+:root:not([data-xnf-enabled="off"]) #xnf-end-card .xnf-end-card__window {
+  margin: 0 0 18px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Offered only once the window has expired; :not([hidden]) lets the hidden attribute keep working. */
+:root:not([data-xnf-enabled="off"]) #xnf-end-card .xnf-end-card__refresh:not([hidden]) {
+  display: inline-block;
+  margin: 0 0 20px;
+  padding: 8px 18px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-end-card .xnf-end-card__refresh:hover {
+  background: rgba(127, 127, 127, 0.16);
+}
+
+:root:not([data-xnf-enabled="off"]) #xnf-end-card .xnf-end-card__refresh:focus-visible {
+  outline: 2px solid rgb(29, 155, 240);
+  outline-offset: 2px;
 }
 
 :root:not([data-xnf-enabled="off"]) #xnf-end-card .xnf-end-card__links {

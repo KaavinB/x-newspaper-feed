@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "X Newspaper Feed",
   "version": "1.0.0",
-  "description": "Turn X into a finite daily newspaper: Following or one List only, a fixed number of posts, then the end.",
+  "description": "Turn X into a finite newspaper: Following or one List only, the same few posts for hours at a time, then the end.",
   "permissions": ["storage"],
   "icons": {
     "16": "icons/icon16.png",
@@ -22,7 +22,7 @@
     {
       "matches": ["https://x.com/*", "https://twitter.com/*"],
       "css": ["styles.css"],
-      "js": ["state.js", "feed.js", "content.js"],
+      "js": ["state.js", "edition.js", "feed.js", "content.js"],
       "run_at": "document_start"
     }
   ]

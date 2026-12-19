@@ -11,17 +11,22 @@
   const FEED_MODES = Object.freeze(["following", "list"]);
   const MIN_TWEET_LIMIT = 1;
   const MAX_TWEET_LIMIT = 100;
+  /* 0 turns the saved edition off, so every reload shows fresh posts. */
+  const MIN_WINDOW_HOURS = 0;
+  const MAX_WINDOW_HOURS = 24;
 
   const DEFAULT_SETTINGS = Object.freeze({
     enabled: true,
     feedMode: "following",
     listId: "",
-    tweetLimit: 15,
+    tweetLimit: 10,
+    editionWindowHours: 5,
     hideTrending: true,
   });
   const SETTING_KEYS = Object.freeze(Object.keys(DEFAULT_SETTINGS));
 
   const NUMERIC_ID = /^\d{1,25}$/;
+  const COMPOSER_PATH = /^\/compose\/(?:post|tweet)(?:\/|$)/i;
   const LIST_URL =
     /^(?:https?:\/\/)?(?:(?:www\.|mobile\.)?(?:x|twitter)\.com)?\/?i\/lists\/(\d{1,25})(?:\/(?:members|followers|info))?\/?(?:[?#].*)?$/i;
 
@@ -38,13 +43,27 @@
     return match ? match[1] : "";
   }
 
+  /* Reads a number or numeric string. Returns NaN for anything else. */
+  function toNumber(value) {
+    if (typeof value === "number") return value;
+    if (typeof value === "string" && value.trim() !== "") return Number(value);
+    return NaN;
+  }
+
+  function clampInteger(value, min, max, fallback) {
+    const number = toNumber(value);
+    if (!Number.isFinite(number)) return fallback;
+    return Math.min(max, Math.max(min, Math.round(number)));
+  }
+
   /* Coerces to an integer in [1, 100], falling back to the default for non-numeric input. */
   function clampTweetLimit(value) {
-    let number = NaN;
-    if (typeof value === "number") number = value;
-    else if (typeof value === "string" && value.trim() !== "") number = Number(value);
-    if (!Number.isFinite(number)) return DEFAULT_SETTINGS.tweetLimit;
-    return Math.min(MAX_TWEET_LIMIT, Math.max(MIN_TWEET_LIMIT, Math.round(number)));
+    return clampInteger(value, MIN_TWEET_LIMIT, MAX_TWEET_LIMIT, DEFAULT_SETTINGS.tweetLimit);
+  }
+
+  /* Coerces to an integer in [0, 24], falling back to the default for non-numeric input. */
+  function clampWindowHours(value) {
+    return clampInteger(value, MIN_WINDOW_HOURS, MAX_WINDOW_HOURS, DEFAULT_SETTINGS.editionWindowHours);
   }
 
   /* Returns the sanitized value for a setting, or undefined when `value` is unusable. */
@@ -60,12 +79,10 @@
         const parsed = parseListId(value);
         return parsed === "" ? undefined : parsed;
       }
-      case "tweetLimit": {
-        const isNumeric =
-          (typeof value === "number" && Number.isFinite(value)) ||
-          (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value)));
-        return isNumeric ? clampTweetLimit(value) : undefined;
-      }
+      case "tweetLimit":
+        return Number.isFinite(toNumber(value)) ? clampTweetLimit(value) : undefined;
+      case "editionWindowHours":
+        return Number.isFinite(toNumber(value)) ? clampWindowHours(value) : undefined;
       default:
         return undefined;
     }
@@ -105,6 +122,7 @@
    *   redirect-list — home while a List is configured; go to the List instead.
    *   home          — the Following home timeline (capped).
    *   list          — a List timeline (capped).
+   *   overlay       — the post composer, a modal over whichever page is already open.
    *   passthrough   — anything else (status pages, search, DMs, profiles…); left untouched.
    */
   function classifyRoute(pathname, settings) {
@@ -120,6 +138,8 @@
 
     const listMatch = /^\/i\/lists\/(\d+)$/.exec(path);
     if (listMatch) return { kind: "list", listId: listMatch[1] };
+
+    if (COMPOSER_PATH.test(path)) return { kind: "overlay" };
 
     return { kind: "passthrough" };
   }
@@ -229,11 +249,15 @@
     FEED_MODES,
     MIN_TWEET_LIMIT,
     MAX_TWEET_LIMIT,
+    MIN_WINDOW_HOURS,
+    MAX_WINDOW_HOURS,
     parseListId,
     clampTweetLimit,
+    clampWindowHours,
     normalizeSettings,
     classifyRoute,
     applySettingsToRoot,
+    callStorage,
     loadSettings,
     saveSettings,
     pickChangedValues,
