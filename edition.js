@@ -25,7 +25,6 @@
   const DAY_MS = 24 * HOUR_MS;
   const MAX_MEDIA_PER_POST = 4;
   const RENDER_KEY_ATTRIBUTE = "data-xnf-render-key";
-  const DEFAULT_KICKER = "Current edition";
 
   /* An edition dated further ahead than this was saved before the clock was set back. */
   const MAX_CLOCK_SKEW_MS = MINUTE_MS;
@@ -607,7 +606,7 @@
     if (post.media.length > 0) article.appendChild(buildMedia(doc, post.media));
     if (post.hasVideo) {
       article.appendChild(
-        createLink(doc, post.url, "span", "xnf-post__video-badge", "Video attached — view on X")
+        createLink(doc, post.url, "span", "xnf-post__video-badge", "Watch video on X")
       );
     }
     if (post.card) article.appendChild(buildCard(doc, post.card));
@@ -626,7 +625,6 @@
     view.setAttribute("aria-label", "Current X Newspaper edition");
 
     const banner = createElement(doc, "header", "xnf-edition-banner");
-    banner.appendChild(createElement(doc, "p", "xnf-edition-banner__kicker"));
     banner.appendChild(createElement(doc, "p", "xnf-edition-banner__meta"));
     view.appendChild(banner);
     view.appendChild(createElement(doc, "div", "xnf-post-list"));
@@ -634,11 +632,10 @@
   }
 
   function bannerMessage(count, expiresAt, nowMs) {
-    const showing = `Showing the same ${count} ${count === 1 ? "post" : "posts"}`;
-    if (expiresAt <= nowMs) return showing;
+    const posts = `Same ${count} ${count === 1 ? "post" : "posts"}`;
+    if (expiresAt <= nowMs) return `${posts}. A new edition is ready at the end.`;
     const clock = formatUnlockClock(expiresAt);
-    const remaining = formatTimeRemaining(expiresAt - nowMs);
-    return `${showing} · Next edition in ${remaining}${clock ? ` (at ${clock})` : ""}`;
+    return clock ? `${posts} until ${clock}` : `${posts} for ${formatTimeRemaining(expiresAt - nowMs)}`;
   }
 
   /* Changes when a different post is shown, or when a newer snapshot of one has more in it. */
@@ -672,13 +669,10 @@
    * Returns the edition view, reusing the one already in the document. Runs on
    * every sync, so it only touches the DOM when the posts, their ages or the
    * banner changed; otherwise its own writes would retrigger content.js's
-   * mutation observer. `kicker` and `metaText` replace the banner's two lines.
+   * mutation observer. `metaText` replaces the banner's text.
    * The caller attaches the returned element to the page.
    */
-  function renderEditionView(
-    doc,
-    { edition, limit, windowHours, nowMs = Date.now(), kicker = DEFAULT_KICKER, metaText }
-  ) {
+  function renderEditionView(doc, { edition, limit, windowHours, nowMs = Date.now(), metaText }) {
     const posts = normalizePosts(edition && edition.posts, State.clampTweetLimit(limit));
     const view = doc.getElementById(EDITION_VIEW_ID) || buildView(doc);
 
@@ -686,7 +680,6 @@
       metaText === undefined
         ? bannerMessage(posts.length, getEditionExpiresAt(edition, windowHours), nowMs)
         : metaText;
-    setText(view.querySelector(".xnf-edition-banner__kicker"), kicker);
     setText(view.querySelector(".xnf-edition-banner__meta"), meta);
 
     const key = renderKey(posts);

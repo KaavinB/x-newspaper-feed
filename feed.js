@@ -38,7 +38,7 @@
     ["Bookmarks", "/i/bookmarks"],
   ]);
   const NEW_EDITION_MESSAGE = "A new edition is ready.";
-  const PRIOR_POSTS_MESSAGE = "Saved earlier in this edition";
+  const PRIOR_POSTS_MESSAGE = "From your last visit";
 
   const HOME_FEED = "home";
   /* Marks cells X mounted under the For You tab. Never a feed with an edition of its own. */
@@ -193,7 +193,7 @@
   }
 
   function priorPostsMessage(moreCount) {
-    return moreCount > 0 ? `${PRIOR_POSTS_MESSAGE} · ${moreCount} more below` : PRIOR_POSTS_MESSAGE;
+    return moreCount > 0 ? `${PRIOR_POSTS_MESSAGE}, with ${moreCount} more below` : PRIOR_POSTS_MESSAGE;
   }
 
   const sizeOf = (value) => (value ? value.length : 0);
@@ -443,7 +443,6 @@
       card.setAttribute("role", "note");
       card.setAttribute("aria-label", "End of today's feed");
 
-      card.appendChild(createElement("p", "xnf-end-card__kicker", "Final edition"));
       card.appendChild(createElement("h2", "xnf-end-card__title", "End of today's feed"));
       card.appendChild(createElement("p", "xnf-end-card__count", ""));
       card.appendChild(createElement("p", "xnf-end-card__window", ""));

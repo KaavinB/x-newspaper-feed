@@ -5,28 +5,19 @@
     globalThis.XNewspaperState ||
     (typeof require === "function" ? require("./state.js") : undefined);
 
-  const PRESET_LIMITS = Object.freeze([10, 15, 20]);
-  const PRESET_WINDOW_HOURS = Object.freeze([1, 3, 5, 12]);
   const WHOLE_NUMBER = /^\d+$/;
 
   /* How often the saved-edition countdown refreshes while the popup stays open. */
   const EDITION_REFRESH_MS = 15000;
 
   const LIST_MESSAGES = Object.freeze({
-    hint: "Paste a List link to read it instead of Following.",
-    error: "That doesn't look like an X List URL or ID.",
+    hint: "Copy the address of a List on X. Until then you'll see Following.",
+    error: "That isn't a List link. It should look like x.com/i/lists/123.",
     saveFailed: "Couldn't save the List. Try again.",
-    ok: (listId) => `Reading List ${listId}.`,
+    ok: (listId) => `X now opens to List ${listId}.`,
   });
 
-  const WINDOW_MESSAGES = Object.freeze({
-    off: "Window off — reloading fetches fresh posts.",
-    idle: (hours) => `Same posts stay locked for ${hours}h across reloads.`,
-    locked: ({ shown, limit, remaining, clock }) =>
-      `Locked (${shown}/${limit} posts) · next in ${remaining} (at ${clock})`,
-    filling: ({ shown, limit, remaining, clock }) =>
-      `Filling (${shown}/${limit} posts) · window ends in ${remaining} (at ${clock})`,
-  });
+  const count = (value, noun) => `${value} ${noun}${value === 1 ? "" : "s"}`;
 
   function initPopup({ doc, chromeApi }) {
     const Edition = globalThis.XNewspaperEdition;
@@ -35,14 +26,14 @@
     const byId = (id) => doc.getElementById(id);
     const el = {
       enabled: byId("toggle-enabled"),
-      badge: byId("status-badge"),
+      statusTitle: byId("status-title"),
+      statusDetail: byId("status-detail"),
       controls: byId("feed-controls"),
       modeFollowing: byId("mode-following"),
       modeList: byId("mode-list"),
       listField: byId("list-field"),
       listInput: byId("list-input"),
       listFeedback: byId("list-feedback"),
-      windowStatus: byId("window-status"),
       trending: byId("toggle-trending"),
     };
 
@@ -50,7 +41,6 @@
       {
         key: "tweetLimit",
         input: byId("limit-input"),
-        presets: PRESET_LIMITS.map((value) => ({ value, button: byId(`preset-${value}`) })),
         min: State.MIN_TWEET_LIMIT,
         max: State.MAX_TWEET_LIMIT,
         clamp: State.clampTweetLimit,
@@ -58,7 +48,6 @@
       {
         key: "editionWindowHours",
         input: byId("window-input"),
-        presets: PRESET_WINDOW_HOURS.map((value) => ({ value, button: byId(`window-preset-${value}`) })),
         min: State.MIN_WINDOW_HOURS,
         max: State.MAX_WINDOW_HOURS,
         clamp: State.clampWindowHours,
@@ -71,53 +60,45 @@
     function render() {
       el.enabled.checked = current.enabled;
       el.enabled.disabled = false;
-      el.badge.textContent = current.enabled ? "Active" : "Paused";
-      el.badge.dataset.state = current.enabled ? "active" : "paused";
       el.controls.disabled = !current.enabled;
 
       el.modeFollowing.checked = current.feedMode === "following";
       el.modeList.checked = current.feedMode === "list";
       el.listField.hidden = current.feedMode !== "list";
 
-      for (const { key, input, presets } of numberSettings) {
-        for (const { value, button } of presets) {
-          button.setAttribute("aria-pressed", String(value === current[key]));
-        }
-        input.value = String(current[key]);
-      }
+      for (const { key, input } of numberSettings) input.value = String(current[key]);
       el.trending.checked = current.hideTrending;
-      renderWindowStatus();
+      renderStatus();
     }
 
-    function showWindowStatus(state, message) {
-      el.windowStatus.dataset.state = state;
-      // Unchanged text is left alone so the live region is not re-announced on every refresh.
-      if (el.windowStatus.textContent !== message) el.windowStatus.textContent = message;
-    }
-
-    function renderWindowStatus() {
-      const hours = current.editionWindowHours;
-      if (hours === 0) return showWindowStatus("hint", WINDOW_MESSAGES.off);
+    function describeStatus() {
+      const { enabled, editionWindowHours: hours, tweetLimit: limit } = current;
+      if (!enabled) return ["Off", "X is showing its normal feed."];
+      if (hours === 0) return ["New posts on every reload", `X still stops after ${count(limit, "post")}.`];
 
       const feedKey = current.feedMode === "list" && current.listId ? `list:${current.listId}` : "home";
       const edition = editions[feedKey];
       const nowMs = Date.now();
       if (!edition || !Edition.isEditionActive(edition, hours, nowMs)) {
-        return showWindowStatus("hint", WINDOW_MESSAGES.idle(hours));
+        return [
+          "A new edition is ready",
+          `${count(limit, "post")}, kept for ${count(hours, "hour")} once you open X.`,
+        ];
       }
 
-      const limit = current.tweetLimit;
       const expiresAt = Edition.getEditionExpiresAt(edition, hours);
-      const progress = {
-        shown: Math.min(edition.posts.length, limit),
-        limit,
-        remaining: Edition.formatTimeRemaining(expiresAt - nowMs),
-        clock: Edition.formatUnlockClock(expiresAt),
-      };
-      if (Edition.isEditionSealed(edition, limit, hours, nowMs)) {
-        return showWindowStatus("ok", WINDOW_MESSAGES.locked(progress));
-      }
-      return showWindowStatus("hint", WINDOW_MESSAGES.filling(progress));
+      const remaining = Edition.formatTimeRemaining(expiresAt - nowMs);
+      const detail = Edition.isEditionSealed(edition, limit, hours, nowMs)
+        ? `Same ${count(limit, "post")} for another ${remaining}.`
+        : `${edition.posts.length} of ${count(limit, "post")} saved so far. ${remaining} left.`;
+      return [`Next edition at ${Edition.formatUnlockClock(expiresAt)}`, detail];
+    }
+
+    function renderStatus() {
+      const [title, detail] = describeStatus();
+      // Unchanged text is left alone so the live region is not re-announced on every refresh.
+      if (el.statusTitle.textContent !== title) el.statusTitle.textContent = title;
+      if (el.statusDetail.textContent !== detail) el.statusDetail.textContent = detail;
     }
 
     /* Resolves to no editions when edition.js or chrome.storage.local is unavailable. */
@@ -127,7 +108,7 @@
 
     async function refreshEditions() {
       editions = await readEditions();
-      renderWindowStatus();
+      renderStatus();
     }
 
     function showListFeedback(state, message) {
@@ -216,9 +197,6 @@
       for (const setting of numberSettings) {
         setting.input.addEventListener("input", () => handleNumberInput(setting));
         setting.input.addEventListener("change", () => handleNumberChange(setting));
-        for (const { value, button } of setting.presets) {
-          button.addEventListener("click", () => update({ [setting.key]: value }));
-        }
       }
       el.trending.addEventListener("change", () => update({ hideTrending: el.trending.checked }));
       if (doc.defaultView) doc.defaultView.setInterval(refreshEditions, EDITION_REFRESH_MS);

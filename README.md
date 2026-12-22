@@ -11,7 +11,7 @@ Most X doomscrolling is driven by two traps: the algorithmic **For You** feed an
 - **No "For You" tab:** Hides the **For You** tab completely on `/home`. If X loads onto **For You** by default, the extension briefly masks the timeline, automatically switches you to **Following**, and ignores any lingering "For You" posts so they never spend your post budget.
 - **Specific List mode (optional):** Paste any X List URL or ID in the popup, and visiting `x.com` or `x.com/home` automatically takes you straight to that List instead.
 - **Same edition until the window ends:** Your first visit saves an edition of **10 posts** and locks it for **5 hours**. Reloading, opening a new tab, or restarting the browser shows those exact posts again, as saved copies that link to the originals on X. Once the window expires, a fresh edition unlocks. Following and each List keep separate editions, and both numbers are adjustable.
-- **Hard stop instead of infinite scroll:** Caps your feed at a fixed number of posts (default **10**, configurable **1–100** with quick presets `10`, `15`, `20`). Once you reach the limit:
+- **Hard stop instead of infinite scroll:** Caps your feed at a fixed number of posts (default **10**, configurable **1–100**). Once you reach the limit:
   - Additional posts and loading spinners are hidden and the virtualized timeline height is clamped so there is no blank scroll void.
   - Scrolling back **up** still displays your N posts cleanly, even when X recycles off-screen DOM nodes.
   - An **"End of today's feed"** card appears with quick links to **Search**, **Messages**, and **Bookmarks** — and intentionally no *"Load more"* button.
@@ -32,19 +32,19 @@ Most X doomscrolling is driven by two traps: the algorithmic **For You** feed an
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| **Enable Newspaper Feed** | On | Master switch for the extension. |
-| **Feed source** | Following | Choose **Following** or **Specific List** (accepts a List URL or numeric ID). |
-| **Posts per edition** | 10 | Quick presets (`10` / `15` / `20`) or any integer from `1` to `100`. |
-| **Edition window** | 5h | How long an edition stays locked: quick presets (`1h` / `3h` / `5h` / `12h`) or any whole number of hours from `0` to `24`. `0` turns the lock off, so every reload fetches fresh posts. |
-| **Hide trending sidebar** | On | Hides Trends, "Who to follow", and Premium prompts; keeps Search. |
+| **X Newspaper Feed** | On | Master switch for the extension. |
+| **Posts from** | Following | Choose **Following** or **A List** (accepts a List URL or numeric ID). |
+| **Posts per edition** | 10 | Any whole number from `1` to `100`. |
+| **Hours between editions** | 5 | How long the same posts stay: any whole number from `0` to `24`. `0` turns this off, so every reload fetches fresh posts. |
+| **Hide Trends and Who to follow** | On | Hides Trends, "Who to follow", and Premium prompts; keeps Search. |
 
-Changes save via `chrome.storage.sync` and apply immediately to open X tabs. While an edition is locked, the popup shows how many posts it holds and when the next one unlocks.
+Changes save via `chrome.storage.sync` and apply immediately to open X tabs. The top of the popup says when the next edition arrives and, until the current one is full, how many posts it has saved.
 
 ### How to use a Specific List
 
 1. On X, open **Lists** from the sidebar and pick the List you want.
 2. Copy the URL from your address bar (e.g. `https://x.com/i/lists/1234567890`).
-3. Open the extension popup, choose **Specific List**, and paste the URL (or just the numeric ID).
+3. Open the extension popup, choose **A List**, and paste the URL (or just the numeric ID).
 
 ## Privacy & Permissions
 
@@ -61,7 +61,7 @@ Changes save via `chrome.storage.sync` and apply immediately to open X tabs. Whi
 | `feed.js` | Home tab locking, tweet ID tracking, virtualized list clamping, and end card. |
 | `content.js` | Observes X's SPA navigation, DOM updates, image loads, and synced settings. |
 | `styles.css` | Zero-FOUC hiding rules, clamp guard, sidebar cleanup, and saved-edition and end-card styling. |
-| `popup.html`, `popup.css`, `popup.js` | Editorial light/dark toolbar popup UI. |
+| `popup.html`, `popup.css`, `popup.js` | Light/dark toolbar popup UI. |
 | `icons/` | 16, 48, and 128 px newspaper icons. |
 | `tests/extension.test.mjs` | Zero-dependency automated test suite. |
 

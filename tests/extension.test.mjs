@@ -1285,7 +1285,18 @@ describe("edition.js view", () => {
 
     const texts = view.querySelectorAll(".xnf-post__text").map((el) => el.textContent);
     assert.deepEqual(texts, ["Post 1", "Post 2"]);
-    assert.match(view.querySelector(".xnf-edition-banner__meta").textContent, /^Showing the same 2 posts · Next edition in 4h/);
+    assert.match(view.querySelector(".xnf-edition-banner__meta").textContent, /^Same 2 posts until \d/);
+  });
+
+  test("points to the new edition once the window has ended", () => {
+    const { doc } = createXPage();
+
+    const view = renderInto(doc, savedEdition("home", ["1"]), { nowMs: NOW + 5 * HOUR_MS });
+
+    assert.equal(
+      view.querySelector(".xnf-edition-banner__meta").textContent,
+      "Same 1 post. A new edition is ready at the end."
+    );
   });
 
   test("shows everything saved with a post and links it to the original", () => {
@@ -1962,7 +1973,7 @@ describe("feed controller editions", () => {
       assert.equal(page.timeline.dataset.xnfReplayHidden, undefined);
       assert.equal(page.timeline.nextSibling, page.endCard());
       assert.match(page.endCard().textContent, /You've read all 10 posts in this edition\./);
-      assert.equal(page.bannerText(), "Saved earlier in this edition · 5 more below");
+      assert.equal(page.bannerText(), "From your last visit, with 5 more below");
       assert.deepEqual(postIds(profile.editions.home), [...firstFive, ...numberedIds(101, 105)]);
       assert.equal(profile.editions.home.createdAt, NOW);
     });
@@ -3007,7 +3018,8 @@ function createFakeControl(props = {}) {
 function createPopupDocument() {
   const elements = {
     "toggle-enabled": createFakeControl(),
-    "status-badge": createFakeControl(),
+    "status-title": createFakeControl(),
+    "status-detail": createFakeControl(),
     "feed-controls": createFakeControl(),
     "mode-following": createFakeControl(),
     "mode-list": createFakeControl(),
@@ -3015,15 +3027,7 @@ function createPopupDocument() {
     "list-input": createFakeControl(),
     "list-feedback": createFakeControl(),
     "limit-input": createFakeControl(),
-    "preset-10": createFakeControl(),
-    "preset-15": createFakeControl(),
-    "preset-20": createFakeControl(),
     "window-input": createFakeControl(),
-    "window-preset-1": createFakeControl(),
-    "window-preset-3": createFakeControl(),
-    "window-preset-5": createFakeControl(),
-    "window-preset-12": createFakeControl(),
-    "window-status": createFakeControl(),
     "toggle-trending": createFakeControl(),
   };
   const intervals = [];
@@ -3052,28 +3056,22 @@ describe("popup.js", () => {
     assert.equal(el["toggle-enabled"].checked, true);
     assert.equal(el["toggle-enabled"].disabled, false);
     assert.equal(el["feed-controls"].disabled, false);
-    assert.equal(el["status-badge"].textContent, "Active");
     assert.equal(el["mode-list"].checked, true);
     assert.equal(el["list-field"].hidden, false);
     assert.equal(el["list-input"].value, "42");
     assert.equal(el["limit-input"].value, "20");
-    assert.equal(el["preset-20"].getAttribute("aria-pressed"), "true");
-    assert.equal(el["preset-15"].getAttribute("aria-pressed"), "false");
     assert.equal(el["window-input"].value, "3");
-    assert.equal(el["window-preset-3"].getAttribute("aria-pressed"), "true");
-    assert.equal(el["window-preset-5"].getAttribute("aria-pressed"), "false");
     assert.equal(el["toggle-trending"].checked, false);
   });
 
-  test("turning the master switch off disables the sub-controls and shows Paused", async () => {
+  test("turning the master switch off disables the sub-controls and says X is back to normal", async () => {
     const { el } = await openPopup();
 
     el["toggle-enabled"].checked = false;
     await el["toggle-enabled"].fire("change");
 
     assert.equal(el["feed-controls"].disabled, true);
-    assert.equal(el["status-badge"].textContent, "Paused");
-    assert.equal(el["status-badge"].dataset.state, "paused");
+    assert.equal(el["status-title"].textContent, "Off");
     assert.equal(fakeChrome.data.enabled, false);
   });
 
@@ -3105,16 +3103,6 @@ describe("popup.js", () => {
     assert.equal(fakeChrome.data.listId, "42");
   });
 
-  test("preset pills save the post limit", async () => {
-    const { el } = await openPopup();
-
-    await el["preset-20"].fire("click");
-
-    assert.equal(fakeChrome.data.tweetLimit, 20);
-    assert.equal(el["limit-input"].value, "20");
-    assert.equal(el["preset-20"].getAttribute("aria-pressed"), "true");
-  });
-
   test("typing a post limit saves it, clamping out-of-range values on commit", async () => {
     const { el } = await openPopup();
 
@@ -3129,18 +3117,6 @@ describe("popup.js", () => {
     assert.equal(fakeChrome.data.tweetLimit, 100);
     assert.equal(el["limit-input"].value, "100");
   });
-
-  for (const hours of [1, 3, 5, 12]) {
-    test(`the ${hours}h preset saves the edition window`, async () => {
-      const { el } = await openPopup({ editionWindowHours: 24 });
-
-      await el[`window-preset-${hours}`].fire("click");
-
-      assert.equal(fakeChrome.data.editionWindowHours, hours);
-      assert.equal(el["window-input"].value, String(hours));
-      assert.equal(el[`window-preset-${hours}`].getAttribute("aria-pressed"), "true");
-    });
-  }
 
   test("typing an edition window saves it, clamping out-of-range values on commit", async () => {
     const { el } = await openPopup();
@@ -3170,47 +3146,52 @@ describe("popup.js", () => {
     assert.equal(el["window-input"].value, "3");
   });
 
-  describe("window status", () => {
+  describe("status", () => {
     beforeEach((t) => {
       t.mock.timers.enable({ apis: ["Date"], now: NOW });
     });
 
     const saveEditions = (...editions) => Object.assign(fakeChrome.localData, editionItems(...editions));
 
-    test("says the window is off at 0 hours, even with an edition saved", async () => {
+    test("says every reload fetches new posts at 0 hours, even with an edition saved", async () => {
       saveEditions(savedEdition("home", numberedIds(1, 10)));
 
       const { el } = await openPopup({ editionWindowHours: 0 });
 
-      assert.equal(el["window-status"].dataset.state, "hint");
-      assert.match(el["window-status"].textContent, /Window off/);
+      assert.equal(el["status-title"].textContent, "New posts on every reload");
+      assert.equal(el["status-detail"].textContent, "X still stops after 10 posts.");
     });
 
-    test("describes the window when no edition is locked", async () => {
+    test("offers a new edition once the last one has expired", async () => {
       saveEditions(savedEdition("home", numberedIds(1, 10), NOW - 5 * HOUR_MS));
 
       const { el } = await openPopup();
 
-      assert.equal(el["window-status"].dataset.state, "hint");
-      assert.match(el["window-status"].textContent, /locked for 5h across reloads/);
+      assert.equal(el["status-title"].textContent, "A new edition is ready");
+      assert.equal(el["status-detail"].textContent, "10 posts, kept for 5 hours once you open X.");
     });
 
-    test("calls a full edition locked and says when the next one unlocks", async () => {
+    test("uses the singular for one post and one hour", async () => {
+      const { el } = await openPopup({ tweetLimit: 1, editionWindowHours: 1 });
+
+      assert.equal(el["status-detail"].textContent, "1 post, kept for 1 hour once you open X.");
+    });
+
+    test("says when the next edition arrives and how long a full one stays", async () => {
       saveEditions(savedEdition("home", numberedIds(1, 10), NOW - 2 * HOUR_MS - 30 * MINUTE_MS));
 
       const { el } = await openPopup();
 
-      assert.equal(el["window-status"].dataset.state, "ok");
-      assert.match(el["window-status"].textContent, /^Locked \(10\/10 posts\) · next in 2h 30m \(at .+\)$/);
+      assert.match(el["status-title"].textContent, /^Next edition at \d/);
+      assert.equal(el["status-detail"].textContent, "Same 10 posts for another 2h 30m.");
     });
 
-    test("calls a half-read edition filling and says when its window ends", async () => {
+    test("counts the posts saved so far in a half-read edition", async () => {
       saveEditions(savedEdition("home", numberedIds(1, 7), NOW - 2 * HOUR_MS - 30 * MINUTE_MS));
 
       const { el } = await openPopup();
 
-      assert.equal(el["window-status"].dataset.state, "hint");
-      assert.match(el["window-status"].textContent, /^Filling \(7\/10 posts\) · window ends in 2h 30m \(at .+\)$/);
+      assert.equal(el["status-detail"].textContent, "7 of 10 posts saved so far. 2h 30m left.");
     });
 
     test("keeps the countdown and the post count current while the popup stays open", async (t) => {
@@ -3224,7 +3205,7 @@ describe("popup.js", () => {
 
       assert.equal(intervals.length, 1);
       assert.ok(refresh.delay <= MINUTE_MS);
-      assert.match(el["window-status"].textContent, /^Locked \(10\/10 posts\) · next in 4h 50m/);
+      assert.equal(el["status-detail"].textContent, "Same 10 posts for another 4h 50m.");
     });
 
     test("follows the selected List's own edition", async () => {
@@ -3232,7 +3213,7 @@ describe("popup.js", () => {
 
       const { el } = await openPopup({ feedMode: "list", listId: "42" });
 
-      assert.match(el["window-status"].textContent, /^Filling \(3\/10 posts\)/);
+      assert.match(el["status-detail"].textContent, /^3 of 10 posts saved so far/);
     });
   });
 
@@ -3250,8 +3231,10 @@ describe("popup.js", () => {
     globalThis.chrome = failingChrome;
     const { el, popup } = await openPopup({}, failingChrome);
 
-    await el["preset-20"].fire("click");
-    await el["window-preset-12"].fire("click");
+    el["limit-input"].value = "20";
+    await el["limit-input"].fire("change");
+    el["window-input"].value = "12";
+    await el["window-input"].fire("change");
     el["toggle-enabled"].checked = false;
     await el["toggle-enabled"].fire("change");
 
@@ -3259,7 +3242,6 @@ describe("popup.js", () => {
     assert.equal(el["limit-input"].value, "10");
     assert.equal(el["window-input"].value, "5");
     assert.equal(el["toggle-enabled"].checked, true);
-    assert.equal(el["status-badge"].textContent, "Active");
   });
 });
 
